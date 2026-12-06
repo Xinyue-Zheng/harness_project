@@ -1,10 +1,5 @@
 # Handoff sweep and discovery analysis on stored runs (instruction for the Copilot)
 
-Version 2, 2026-12-07. Changes from version 1: the workspace is named;
-`discovery.py` takes several cases, writes per-round tables for both
-runs, a cost-checkpoint table per case, discoveries in both directions,
-and one aggregated table; the rule package is the vanilla rule package.
-
 Apply in the workspace `outage_agentic_analysis`. This is a small task
 with a deadline. It adds two files to `outage_harness_impact`,
 `handoff.py` and `discovery.py`, and gives the author the commands to
