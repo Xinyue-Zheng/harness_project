@@ -1,9 +1,10 @@
 # harness_project
 
-Design documents for the outage investigation harness: the rule-based policy, the LLM-based policy, and the router between them. This repository holds Markdown documents only. Code is in `outage_harness`.
+Design documents for the outage investigation harness: the rule-based policy, the LLM-based policy, and the router between them. This repository holds Markdown documents only: proposals, literature reviews, and instructions for the internal implementation. Code is in `outage_harness`.
 
 | Date | Document | Content |
 | --- | --- | --- |
 | 2026-12-03 | [Router_Rule_LLM_Design_and_Test_Plan_2026-12-03.md](Router_Rule_LLM_Design_and_Test_Plan_2026-12-03.md) | Proposal: router positions A, B, C; offline tuning; cost measure; five-step test plan; decisions needed. |
 | 2026-12-04 | [Router_Methods_Survey_2026-12-04.md](Router_Methods_Survey_2026-12-04.md) | Survey of router method families with citations and reading status; ladders for the case router and the step router. |
 | 2026-12-04 | [Router_Literature_Review_by_Method_Group_2026-12-04.md](Router_Literature_Review_by_Method_Group_2026-12-04.md) | Literature review by design idea: eight method groups, each with its data needs and its fit for routers A and C. |
+| 2026-12-06 | [Handoff_Sweep_Proposal_2026-12-06.md](Handoff_Sweep_Proposal_2026-12-06.md) | Proposal: step router over case router; the handoff sweep on existing runs; one-day test plan; steps after it. |
