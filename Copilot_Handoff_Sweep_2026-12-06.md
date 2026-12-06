@@ -1,8 +1,14 @@
 # Handoff sweep and discovery analysis on stored runs (instruction for the Copilot)
 
-This is a small task with a deadline. It adds two files to
-`outage_harness_impact`, `handoff.py` and `discovery.py`, and gives the
-author the commands to run on stored cases. Nothing in it makes a point
+Version 2, 2026-12-07. Changes from version 1: the workspace is named;
+`discovery.py` takes several cases, writes per-round tables for both
+runs, a cost-checkpoint table per case, discoveries in both directions,
+and one aggregated table; the rule package is the vanilla rule package.
+
+Apply in the workspace `outage_agentic_analysis`. This is a small task
+with a deadline. It adds two files to `outage_harness_impact`,
+`handoff.py` and `discovery.py`, and gives the author the commands to
+run on stored cases. Nothing in it makes a point
 call or a KPI call beyond what a rule run already makes.
 
 The question it answers: when the LLM harness runs the first `k` rounds
@@ -52,32 +58,79 @@ answer unless a row says stop.
 | Version checks | the registry version and the data version the resume compares between the stored Step and the rule package | if only the registry version differs because the two packages have different action tables, skip that one check in `handoff.py`, say so in the report, and keep the data version check |
 | Stored State per round | where the LLM run stores the State after round `k` (a states folder, or inside the Step file) | stop and report |
 
-## 1. `discovery.py`: where and when the LLM finds what the rule misses
+## 1. `discovery.py`: where and when each policy finds what the other misses
 
 ```
-python -m outage_harness_impact.discovery --out <folder> llm=<LLM run folder> rule=<rule run folder>
+python -m outage_harness_impact.discovery --out <folder> [--checkpoint 100] case=<name>:<LLM run folder>:<rule run folder> [case=... ...]
 ```
 
-Both runs are on the same case. Use the `curve.py` functions to get,
-for each run, the charged locations with their class and the step that
-charged them.
+Each `case=` names one case with its LLM run and its rule run on that
+case. Use the `curve.py` functions to get, for each run, the step list
+and the charged locations with their class and the step that charged
+them. A location's distance is the distance in metres from the nearest
+site of a down cell of the case; a case may have several down cells.
+"Covered" below means one of the two covered classes.
 
-Write `<out>/discovery.md` and print it:
+Write `<out>/<name>/discovery.md` per case, and print it:
 
 1. One line per run with the down cell IDs and the outage interval, as
-   stored.
-2. The counts: locations charged by both, by the LLM only, by the rule
-   only; among each set, how many are in one of the two covered
-   classes and how many are covered with no backup.
-3. One row per location that the LLM charged, the rule did not, and
-   that is in a covered class: location id, class, the LLM round that
-   charged it, the distance in metres from the site of the down cell
-   (the State holds the grid coordinates and the site), and the area
-   id.
-4. A histogram of the LLM round index over the rows of item 3: one line
-   per round, `round  count`.
-5. The same histogram for the locations the rule charged, the LLM did
-   not, and that are in a covered class.
+   stored, and one line: "The rule queries KPI after coverage closes;
+   no-backup found and reportable impact are zero for a rule run that
+   did not reach KPI."
+2. One per-round table per run, LLM first, one row per round:
+
+   | round | action | areas | locations this round | cumulative locations | new covered this round | cumulative covered | farthest distance m |
+   | --- | --- | --- | --- | --- | --- | --- | --- |
+   | 1 | coverage.query sparse | F1, F3, V1 | 180 | 180 | 11 | 11 | 9,400 |
+   | 2 | coverage.query inside | S1 | 310 | 490 | 142 | 153 | 2,100 |
+   | 3 | kpi.query | 4 cells | 0 | 490 | 0 | 153 | |
+
+   `action` is the action name and pattern as the step record stores
+   them. A round that charges no location has empty distance.
+3. The counts:
+
+   | set | locations | covered | covered, no backup |
+   | --- | --- | --- | --- |
+   | both | 600 | 239 | 14 |
+   | LLM only | 540 | 55 | 9 |
+   | rule only | 300 | 15 | 1 |
+
+4. The cost-checkpoint table. Every `--checkpoint` locations from the
+   checkpoint up to the larger end cost of the two runs, and one last
+   row `end of run`. At checkpoint `c`, a run's value is its cumulative
+   covered after the last round that finished with cumulative
+   locations at most `c`. A run that ended before `c` keeps its final
+   value. No interpolation.
+
+   | checkpoint (locations) | LLM covered | rule covered | LLM − rule |
+   | --- | --- | --- | --- |
+   | 300 | 17 | 142 | −125 |
+   | 600 | 159 | 239 | −80 |
+   | 900 | 256 | 254 | 2 |
+   | 1,200 | 294 | 254 | 40 |
+   | end of run | 294 at 1,140 | 254 at 900 | |
+
+5. Discovery rows, two tables: locations the LLM charged, the rule did
+   not, and that are covered; then the same for the rule. Columns:
+   location id, class, the round that charged it, distance m, area id.
+6. Two histograms over the two tables of item 5, `round  count`, one
+   for the LLM-only rows by LLM round and one for the rule-only rows
+   by rule round. Attribution: a row counts under the earliest round of
+   the same run that charged a covered location in the same area, so
+   that a follow-up query of an area counts under the round that found
+   the area. State this rule above the histogram.
+
+Write `<out>/discovery_all.md` and print it: the two histograms of
+item 6 for every case side by side, one column per case and direction,
+and a last column with the row total:
+
+| round | LLM-only, case 1 | LLM-only, case 2 | rule-only, case 1 | rule-only, case 2 | total LLM-only | total rule-only |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 11 | 0 | 0 | 0 | 11 | 0 |
+| 2 | 44 | 3 | 0 | 0 | 47 | 0 |
+| 3 | 0 | 0 | 12 | 18 | 0 | 30 |
+
+The numbers in the tables above are examples of the shape only.
 
 No test for this file; it reads stored files only.
 
@@ -142,17 +195,23 @@ the tests.
 
 ## 5. The commands per case, for the author
 
-For each case the author lists, write the three command lines filled
-in, in this order. The second and third do not depend on the first.
+For each case the author lists, write the two per-case command lines
+filled in, and the one discovery command for all cases. None depends
+on another.
 
 ```
 python -m outage_harness_impact.quick_table --out <case folder>/oracle llm=<LLM run> rule=<rule run>
-python -m outage_harness_impact.discovery   --out <case folder>/discovery llm=<LLM run> rule=<rule run>
 python -m outage_harness_impact.handoff     --rule-package <package> --out <case folder>/handoff --llm-run <LLM run>
 ```
 
+and one command for all cases together:
+
+```
+python -m outage_harness_impact.discovery --out <results folder>/discovery case=<name 1>:<LLM run 1>:<rule run 1> case=<name 2>:<LLM run 2>:<rule run 2> ...
+```
+
 Use the Python of the project environment, as the earlier runs did.
-The third command makes rule runs, so it takes about `N` times the
+The handoff command makes rule runs, so it takes about `N` times the
 seconds of one rule run; `--k` limits it when the time is short.
 
 ## 6. Report back
@@ -162,8 +221,8 @@ seconds of one rule run; `--k` limits it when the time is short.
   harness, the rule package, `curve.py` and `quick_table.py` that they
   call; the value of `HANDOFF_VERSION`.
 - The test results.
-- The three command lines of each case, with the author's folders
-  filled in.
+- The two command lines of each case and the one discovery command,
+  with the author's folders filled in.
 - Anything that could not be done as written. State it, and do not
   work around it.
 
@@ -174,16 +233,19 @@ Read Copilot_Handoff_Sweep_2026-12-06.md in full, then apply it. Fill
 the check table of part 0 and continue in the same session. Write
 discovery.py, handoff.py and the test file in outage_harness_impact,
 run the tests, and report as part 6 asks. Do not run a real case; give
-me the three command lines per case.
+me the command lines of part 5.
 
-Rule package: <outage_harness_greedy or outage_harness_rule_based_impact>
+Rule package: <the vanilla rule package, for example outage_harness_rule_based_impact>
+Results folder: <folder for the discovery output of all cases>
 
 Case 1
+  name:        <short case name>
   case folder: <output folder for this case>
   LLM run:     <run folder of the LLM harness on case 1>
   rule run:    <run folder of the rule package on case 1>
 
 Case 2
+  name:        <short case name>
   case folder: <output folder for this case>
   LLM run:     <run folder of the LLM harness on case 2>
   rule run:    <run folder of the rule package on case 2>
@@ -193,8 +255,10 @@ Case 2
 
 - `oracle/quick_table.md` per case is the oracle table: which policy
   wins on cost and which on quality.
-- `discovery/discovery.md`, item 4: if the counts sit in the first few
-  rounds, the LLM's advantage is early exploration.
+- `discovery/<case>/discovery.md`, item 4: the cost at which the LLM's
+  curve crosses the rule's, per case. `discovery_all.md`: if the
+  LLM-only counts sit in the first few rounds, the LLM's advantage is
+  early exploration.
 - `handoff/handoff_table.md`: if the best `k` is small and its row has
   covered found near `LLM alone` at locations queried near
   `rule alone`, a fixed handoff after `k` rounds is a router that beats
