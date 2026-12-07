@@ -30,8 +30,11 @@ the same outputs as the oracle run. Follow these points.
 5. Then give me one command per case, ready to copy, with the k list
    filled in, the same rule package, LLM run, rule run and reference
    as the oracle run of that case, --oracle kept so the oracle row is
-   in the same table, and the output folder below. Do not run the
-   commands; I run them overnight.
+   in the same table, and the output folder below. The output folder
+   is new: if it exists, stop and write nothing. Write nothing into
+   the oracle output folder, the LLM run or the rule run; the oracle
+   result stays as it is. Do not run the commands; I run them
+   overnight.
 
 Output folders
   city case:  <output folder>
