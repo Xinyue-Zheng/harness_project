@@ -137,10 +137,19 @@ No test for this file; it reads stored files only.
 ## 2. `handoff.py`: the sweep
 
 ```
-python -m outage_harness_impact.handoff --rule-package <package name> --out <folder> --llm-run <LLM run folder> [--k <list, for example 0,2,4>]
+python -m outage_harness_impact.handoff --rule-package <package name> --out <folder> --llm-run <LLM run folder> [--every <locations>] [--k <list, for example 0,2,4>]
 ```
 
-Without `--k`, every `k` from 0 to the last round `N` of the LLM run.
+Which `k` to run. A handoff happens at a round boundary, but a round
+that charges no location (a KPI query, an impact estimate, a rejected
+decision, the finish) leaves the coverage State as the round before
+it, so it is not a separate handoff point. Without `--k`, the set of
+`k` is: 0, then for every checkpoint `c` at `--every` locations
+(default 200) up to the LLM run's total, the first round at which the
+cumulative locations charged reach `c`, and the last round `N`;
+duplicates dropped. With `--k`, exactly the rounds listed. Write the
+chosen `k` and the cumulative locations at each into
+`handoff_table.md`.
 
 For each `k`:
 
@@ -213,8 +222,9 @@ python -m outage_harness_impact.discovery --out <results folder>/discovery case=
 ```
 
 Use the Python of the project environment, as the earlier runs did.
-The handoff command makes rule runs, so it takes about `N` times the
-seconds of one rule run; `--k` limits it when the time is short.
+The handoff command makes one rule run per chosen `k`, about one per
+200 locations of the LLM run plus two. `--every` or `--k` changes that;
+a second pass with `--k` on the rounds around the best `k` refines it.
 
 ## 6. Report back
 
