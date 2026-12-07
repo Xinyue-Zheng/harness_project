@@ -3,9 +3,9 @@
 Send this in the same chat. The Copilot reported that `handoff.py` and
 `discovery.py` do not exist yet, that the rule graph has no entry that
 accepts a saved State, and that the instruction forbids editing the
-rule package. Before sending, paste the workspace's
-`reference_comparison.md` into the slot in point 3; it holds case
-names, so it is not stored here.
+rule package. Before sending, fill the path of
+the existing metrics table in point 3; it holds a cell name, so it is
+not stored here.
 
 ```
 Three answers, then write the two files and continue.
@@ -42,22 +42,20 @@ Three answers, then write the two files and continue.
    handoff.py. Report which way you used and why the other was not
    possible.
 
-3. The reference columns and the map. Below is a reference_comparison.md
-   that the workspace already produces for one run. Find the module
-   that writes it. For every row of handoff_table.md, append the
-   values of its tables, computed by that module's own functions, with
-   the same names, when --reference <reference folder> is given. Use
-   table.py:298 where it already computes a ratio. Draw the issue map
-   of each handoff run with evaluation_figures.py:381 into its run
-   folder; a handoff run is a rule run, so it has the saved state and
-   the geometry, and redistribution.json exists when the rule reached
-   its impact step. When an input is missing, leave that column or
-   the map out for that run and say so in the table. Do not write a
-   second version of any of it.
+3. Reference metrics in the handoff table. This table was made for one
+   case already and holds the metrics I want for every row:
 
-   --- reference_comparison.md, as produced today ---
-   <paste the file here>
-   --- end ---
+   <path of the existing table>
+
+   Read it, find the code that produced it, and append its columns to
+   every row of handoff_table.md when --reference <reference folder>
+   is given, computed by the same code: among them the run's queried
+   points with coverage from the outage cells as a share of the
+   reference's points with that coverage, and the coverage-hole points
+   the run detected as a share of the reference's. Keep its column
+   names. If an input is missing for a run, leave the column out for
+   that run and say so under the table. Do not write a second version
+   of that code.
 
 Then run the tests, and give me the discovery command and the oracle
 handoff command per case.
