@@ -3,7 +3,9 @@
 Send this in the same chat. The Copilot reported that `handoff.py` and
 `discovery.py` do not exist yet, that the rule graph has no entry that
 accepts a saved State, and that the instruction forbids editing the
-rule package.
+rule package. Before sending, paste the workspace's
+`reference_comparison.md` into the slot in point 3; it holds case
+names, so it is not stored here.
 
 ```
 Three answers, then write the two files and continue.
@@ -40,12 +42,22 @@ Three answers, then write the two files and continue.
    handoff.py. Report which way you used and why the other was not
    possible.
 
-3. The reference columns and the map. Use table.py:298 for the four
-   ratios and evaluation_figures.py:381 for the map. A handoff run is
-   a rule run, so it has the saved state and the geometry;
-   redistribution.json exists when the rule reached its impact step.
-   When it is missing, write no map for that run and say so in the
-   table.
+3. The reference columns and the map. Below is a reference_comparison.md
+   that the workspace already produces for one run. Find the module
+   that writes it. For every row of handoff_table.md, append the
+   values of its tables, computed by that module's own functions, with
+   the same names, when --reference <reference folder> is given. Use
+   table.py:298 where it already computes a ratio. Draw the issue map
+   of each handoff run with evaluation_figures.py:381 into its run
+   folder; a handoff run is a rule run, so it has the saved state and
+   the geometry, and redistribution.json exists when the rule reached
+   its impact step. When an input is missing, leave that column or
+   the map out for that run and say so in the table. Do not write a
+   second version of any of it.
+
+   --- reference_comparison.md, as produced today ---
+   <paste the file here>
+   --- end ---
 
 Then run the tests, and give me the discovery command and the oracle
 handoff command per case.
