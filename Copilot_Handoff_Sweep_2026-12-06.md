@@ -27,7 +27,7 @@ first `k` rounds are already stored.
   The metrics row of a run is in `quick_table.py`. The step
   list and the charged-location rows with class, exposure, severity
   and state are the functions `curve.py` uses. Find them and call them.
-  Do not write a second resume and do not write a second metrics
+  Do not write a second copy of what exists and do not write a second metrics
   program.
 - Read stored files only. Write only under `--out`. If a folder named
   below exists, stop; do not overwrite.
