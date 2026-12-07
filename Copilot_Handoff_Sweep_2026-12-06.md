@@ -41,17 +41,18 @@ first `k` rounds are already stored.
 
 ## 0. Check first, then continue in the same session
 
-Read the rule package the author names and the LLM harness package,
-and fill this table in your report. Then continue; do not wait for an
-answer unless a row says stop.
+Read the rule package the author names and fill this table in your
+report. Then continue; do not wait for an answer unless a row says stop.
 
 | Check | What to find | If not |
 | --- | --- | --- |
-| Resume exists in the rule package | the function that resumes a run from a stored Step with a State file, as the harness checkpoint module does | stop and report which package has it and which does not |
-| The rule reads the State only | the rule's open items, boundary and candidates are computed from the State, so a State written by the LLM run is enough | stop and report what else the rule reads |
-| Expansion from every found coverage location | the rule's candidates come from every location that shows the outage cell, not from the site of the down cell alone | report it; continue; the table of part 2 will then show it |
-| Version checks | the registry version and the data version the resume compares between the stored Step and the rule package | if only the registry version differs because the two packages have different action tables, skip that one check in `handoff.py`, say so in the report, and keep the data version check |
-| Stored State per round | where the LLM run stores the State after round `k` (a states folder, or inside the Step file) | stop and report |
+| Resume exists in the rule package | the function that resumes a run from a stored Step, as the harness checkpoint module does: it reads the Step, copies rounds 1..k into a new run directory and continues from the loop guards | stop and report which package has it and which does not |
+| Expansion from every found coverage location | the rule's candidates come from every location that shows the outage cell, not from the site of the down cell alone | report it and continue; the handoff table will then show no gain, and the report must say why |
+
+If the resume refuses a Step because the registry version differs
+between the two packages, and only that version differs, skip that one
+check in `handoff.py` and say so in the report. Keep the data version
+check.
 
 ## 1. `discovery.py`: where and when each policy finds what the other misses
 
