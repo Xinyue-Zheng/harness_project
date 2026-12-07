@@ -29,8 +29,11 @@ first `k` rounds are already stored.
   and state are the functions `curve.py` uses. Find them and call them.
   Do not write a second copy of what exists and do not write a second metrics
   program.
-- Read stored files only. Write only under `--out`. If a folder named
-  below exists, stop; do not overwrite.
+- `discovery.py` reads stored files only. `handoff.py` reads the LLM
+  run from stored files; the rule rounds it starts are live rule runs
+  and make point calls and KPI calls through the existing client and
+  cache, as every rule run does. Write only under `--out`. If a folder
+  named below exists, stop; do not overwrite.
 - A run of another package may be in progress. Do not edit any file a
   run reads per round.
 - Do not run `uv sync`. Add no dependency. Do not use git.
@@ -184,6 +187,8 @@ call. Write only under `tmp_path`.
    location, and `rule_rounds` is 0 or 1 (the completion check alone).
 
 Gate: `uv run ruff format`, `uv run ruff check --fix`, `uv run ty check`.
+If uv, Ruff or ty is not in the environment, skip the gate, install
+nothing, and run the tests the way the existing tests run.
 
 ## 4. Do not run a real case
 
