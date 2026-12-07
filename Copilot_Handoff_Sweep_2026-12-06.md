@@ -18,12 +18,13 @@ first `k` rounds are already stored.
 
 - Create only `outage_harness_impact/handoff.py`,
   `outage_harness_impact/discovery.py` and one test file for them.
-  Edit no other file. Do not edit `quick_table.py`, `curve.py`, any
+  Edit no other file, including the rule package. Do not edit `quick_table.py`, `curve.py`, any
   rule package or the LLM harness package.
-- Reuse what exists. The resume from a stored Step is in the harness
-  packages (the checkpoint module: it reads a Step, copies rounds 1..k
-  into a new run directory and continues the loop from the loop
-  guards). The metrics row of a run is in `quick_table.py`. The step
+- Reuse what exists. Starting the loop from a stored Step is in the
+  harness packages (the checkpoint module: it reads a Step, copies
+  rounds 1..k into a new run directory and continues the loop from the
+  loop guards); the rule package may or may not have it, see part 0.
+  The metrics row of a run is in `quick_table.py`. The step
   list and the charged-location rows with class, exposure, severity
   and state are the functions `curve.py` uses. Find them and call them.
   Do not write a second resume and do not write a second metrics
@@ -46,10 +47,10 @@ report. Then continue; do not wait for an answer unless a row says stop.
 
 | Check | What to find | If not |
 | --- | --- | --- |
-| Resume exists in the rule package | the function that resumes a run from a stored Step, as the harness checkpoint module does: it reads the Step, copies rounds 1..k into a new run directory and continues from the loop guards | stop and report which package has it and which does not |
+| Start from a stored State | the function in the rule package that starts the loop from a stored Step instead of from initialization, as the harness checkpoint module does: it reads the Step, takes its State after, counters and query cache, copies rounds 1..k into a new run directory and continues from the loop guards | write that function in `handoff.py`, following the harness checkpoint module, and call the rule loop with the stored State, counters and query cache; the rule itself does not change |
 | Expansion from every found coverage location | the rule's candidates come from every location that shows the outage cell, not from the site of the down cell alone | report it and continue; the handoff table will then show no gain, and the report must say why |
 
-If the resume refuses a Step because the registry version differs
+If the start from a stored Step refuses it because the registry version differs
 between the two packages, and only that version differs, skip that one
 check in `handoff.py` and say so in the report. Keep the data version
 check.
@@ -140,15 +141,15 @@ Without `--k`, every `k` from 0 to the last round `N` of the LLM run.
 
 For each `k`:
 
-1. Resume the rule package from the LLM run at Step `k`, with the
+1. Start the rule package from the LLM run's Step `k`, with the
    stored State after round `k` as the State to continue from,
-   unchanged. For `k = 0`, start the rule package from initialization
+   unchanged, with the function of part 0. For `k = 0`, start the rule package from initialization
    on the same case, limits and configuration as the LLM run, read
    from its run record. The run folder is `<out>/k_<kk>/` with two
    digits.
 2. The limits are those of the LLM run record. The counters at Step
    `k` carry over, so the locations the LLM spent count against the
-   budget of the combined run. This is what the resume does already.
+   budget of the combined run.
 3. After the run ends, compute its metrics row with the `quick_table`
    function, not the command.
 
@@ -168,8 +169,8 @@ Then write `<out>/handoff_table.md` and print it:
    broken by the fewest locations queried. State the definition on the
    line.
 
-`seconds` of a combined run is what the resume records: the LLM
-seconds up to Step `k` plus the rule seconds after it.
+`seconds` of a combined run is the LLM seconds up to Step `k` plus the
+rule seconds after it, as the harness checkpoint module records them.
 
 ## 3. Tests, synthetic
 
