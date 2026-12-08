@@ -11,11 +11,11 @@ stays in the text once.
 
 On rural cases the rendered text is long: many areas, many open
 items, and every open item lists every pattern with its cost. Two
-runs on one case failed in the same way, the model dropped output
-fields and wrote an action name that does not exist. No run on these
-cases has performed well, so the test is a replay: the stored rounds
-of a failing run, rendered by the new code, sent to the model, and
-checked by the validator, with no data call.
+runs on one case failed in the same way in round 1: the model dropped
+output fields and wrote an action name that does not exist. The test
+is a replay of that round: its stored State, rendered by the new
+code, sent to the model, and checked by the validator, with no data
+call.
 
 ## Rules
 
@@ -88,25 +88,23 @@ length in this instruction; the measurement decides it later.
    gives that action.
 3. With a rejection message present, it is the last line of the text.
 
-## 6. Replay on the failing run
+## 6. Replay of the first round
 
-For every round of the failing run named in the author's message,
-in order: take the State before the round from its step record,
-render it with the new code, send it to the model with the same
-fixed text and the same client settings the run used, and pass the
-output through the copy's validator against that State. Execute
-nothing; make no point or KPI call. Write `<out>/replay.md` with one
-row per round:
+The failing run fails in round 1, so the test is round 1 only. Take
+the State before round 1 from its step record, render it with the
+new code, send it to the model with the same fixed text and the same
+client settings the run used, and pass the output through the copy's
+validator against that State. Execute nothing; make no point or KPI
+call. Write `<out>/replay.md` with two rows, old and new:
 
-| round | chars old | chars new | old output: purpose, gap, action valid | new output: purpose, gap, action valid | action old | action new |
+| text | chars | purpose present | gap present | action | validator answer |
 
-"valid" is the validator's answer. Under the table: the count of
-rounds where the old output failed and the new one is valid, and the
-reverse. Print the file.
+The old row is the stored round 1 of the failing run. Print the
+file, and print the new rendered text in full under it.
 
 ## 7. Report back
 
-The two measurements of part 0, the replay table, the files and
+The two measurements of part 0, the replay file, the files and
 lines changed, and anything that could not be done as written.
 
 ## The author's message
