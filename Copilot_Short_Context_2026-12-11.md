@@ -12,9 +12,10 @@ stays in the text once.
 On rural cases the rendered text is long: many areas, many open
 items, and every open item lists every pattern with its cost. Two
 runs on one case failed in the same way, the model dropped output
-fields and wrote an action name that does not exist. The same case
-has not run under v4, and a v4 text on it is as long, so the length
-is not caused by v5; v5 added to it.
+fields and wrote an action name that does not exist. No run on these
+cases has performed well, so the test is a replay: the stored rounds
+of a failing run, rendered by the new code, sent to the model, and
+checked by the validator, with no data call.
 
 ## Rules
 
@@ -75,11 +76,8 @@ The text ends with the last rejection message, if there is one. It
 is never shortened.
 
 Every step record gets `context_chars` and, if the client reports
-it, `context_tokens`, for the text of that round.
-`MAX_CONTEXT_CHARS`, a constant at the top of the renderer, set to
-the longest text of the run that performed well in the author's
-message; if a rendered text exceeds it, the run stops with the count
-and the round.
+it, `context_tokens`, for the text of that round. No limit on the
+length in this instruction; the measurement decides it later.
 
 ## 5. Tests, synthetic, under `tmp_path`
 
@@ -89,20 +87,34 @@ and the round.
 2. Every number on a listed item line equals the cost the validator
    gives that action.
 3. With a rejection message present, it is the last line of the text.
-4. A text above `MAX_CONTEXT_CHARS` stops the run with the count.
 
-## 6. Report back
+## 6. Replay on the failing run
 
-The two measurements of part 0, the files and lines changed, and
-anything that could not be done as written. Then one command, ready
-to copy and not run: the LLM copy on the failing case.
+For every round of the failing run named in the author's message,
+in order: take the State before the round from its step record,
+render it with the new code, send it to the model with the same
+fixed text and the same client settings the run used, and pass the
+output through the copy's validator against that State. Execute
+nothing; make no point or KPI call. Write `<out>/replay.md` with one
+row per round:
+
+| round | chars old | chars new | old output: purpose, gap, action valid | new output: purpose, gap, action valid | action old | action new |
+
+"valid" is the validator's answer. Under the table: the count of
+rounds where the old output failed and the new one is valid, and the
+reverse. Print the file.
+
+## 7. Report back
+
+The two measurements of part 0, the replay table, the files and
+lines changed, and anything that could not be done as written.
 
 ## The author's message
 
 ```
 Apply Copilot_Short_Context_2026-12-11.md.
 
-LLM copy:        outage_harness_langgraph_sparse
-Failing run:     <run folder>
-Good run:        <run folder of a run that performed well, for MAX_CONTEXT_CHARS>
+LLM copy:     outage_harness_langgraph_sparse
+Failing run:  <run folder>
+Replay out:   <output folder>
 ```
