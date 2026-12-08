@@ -21,3 +21,4 @@ Design documents for the outage investigation harness: the rule-based policy, th
 | 2026-12-11 | [Copilot_Greedy_Sparse_Message_2026-12-11.md](Copilot_Greedy_Sparse_Message_2026-12-11.md) | Reply to the Copilot: `all` stays the area-wide request, gain equals its cost, check unchanged. |
 | 2026-12-11 | [Copilot_Greedy_One_Setting_Message_2026-12-11.md](Copilot_Greedy_One_Setting_Message_2026-12-11.md) | Reply to the Copilot: one greedy setting, the budget-aware selection; one budget per case, one command. |
 | 2026-12-11 | [Copilot_Short_Context_2026-12-11.md](Copilot_Short_Context_2026-12-11.md) | Copilot instruction: short rendered context for the LLM copy, one line per open item, patterns once, measured before and after. |
+| 2026-12-12 | [Copilot_Action_Forms_Message_2026-12-12.md](Copilot_Action_Forms_Message_2026-12-12.md) | Reply to the Copilot: action forms printed once, copyable KPI and edge lines, rejection messages with the expected form. |
