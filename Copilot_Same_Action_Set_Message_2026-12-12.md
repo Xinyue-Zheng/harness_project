@@ -3,7 +3,8 @@
 The author sends this block after the validator of the LLM copy kept
 rejecting the model's coverage requests because the request form
 still requires a count n, while the rule copy under completion_v5
-sends actions without a count.
+sends actions without a count. No replay: round 1 is a KPI request,
+and beyond items are only reached in later rounds.
 
 ```
 The LLM copy still declares the old coverage request form with a
@@ -39,11 +40,8 @@ outage_harness_langgraph_sparse only.
    LLM copy's declared actions equal the rule copy's action set
    (same names, same fields).
 
-Then replay round 1 of both runs as before and report the action
-the model returned and the validator's answer.
-
-Run 1: <run folder>
-Run 2: <run folder>
+No replay. Run the test and report the LLM copy's declared action
+set with the fields of each action.
 ```
 
 ## Note for the author
