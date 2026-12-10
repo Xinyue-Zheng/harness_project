@@ -1,8 +1,7 @@
 # One down definition, four classes (instruction for the Copilot)
 
 Applies in the workspace `outage_agentic_analysis`, package
-`outage_screening`. This replaces every classification and selection
-rule in earlier messages. Everything here reads `screening.csv`,
+`outage_screening`. Everything here reads `screening.csv`,
 `nearby.csv`, `kpi_cache` and the cell table. No query.
 
 ## The down definition, the same for every cell
@@ -22,15 +21,15 @@ have RRC missing or 0, extended once at the edge. It is not
 recomputed.
 
 This one definition applies to the ticket site's cells and to every
-nearby cell. There is no other down rule. Drop every `_v1` and `_v2`
-column and every no-traffic or reference condition.
+nearby cell. There is no other down rule. If the table holds any
+other down or outcome variant column, drop it.
 
 ## Sites
 
-A site is a distinct location: the centre groups of
-`Copilot_Reselect_And_Batch_Continue_2026-12-14.md` part 1, cells
-within 200 m of each other. The ticket's own site is one site
-whatever its spread. A site is down when at least one of its cells
+A site is a distinct location: group cells by their own
+coordinates from the cell table, cells within 200 m of each other
+(single linkage) form one site; each group's centroid is its
+centre. The ticket's own site is one site whatever its spread. A site is down when at least one of its cells
 is down.
 
 `down_sites` of a ticket: the number of distinct nearby locations
