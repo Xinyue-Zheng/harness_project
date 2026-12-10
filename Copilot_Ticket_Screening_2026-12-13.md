@@ -11,6 +11,12 @@ harness packages except for one thing: the KPI query function.
 - Reuse the KPI query function that the harness executor calls for
   the two KPI actions (the LTE and the NR RRC and PRB query). Import
   it; do not write a second KPI client. Report its name and module.
+- The only window ever queried is the ticket window plus
+  `EXTEND_DAYS` on each side (and one further extension, see step 1).
+  No baseline weeks, no history. The harness's eight-week history
+  query is not used here; call the function with the screening
+  window only. If the function cannot take an arbitrary window, stop
+  and say what it takes.
 - Everything else is new and lives in `outage_screening/`.
 - A failed ticket does not stop the run. Its failure goes to the
   ledger and the run continues with the next ticket.
@@ -42,16 +48,15 @@ RADIUS_URBAN_M = 8000
 RADIUS_OTHER_M = 30000
 MAX_NEARBY_SITES = 60
 EXTEND_DAYS = 1
-BASELINE_WEEKS = (1, 8)          # weeks before the outage, as the harness uses
 PRB_OVERLOAD = <from the author's message>
-RRC_UPTAKE_FACTOR = 1.5          # RRC above 1.5 × baseline mean of the same hour
+RRC_UPTAKE_FACTOR = 1.5          # RRC above 1.5 × the local reference of the same hour
 ```
 
 ## Step 1: the ticket site
 
 For every cell of the ticket's site, query RRC and PRB per hour from
-start minus `EXTEND_DAYS` to end plus `EXTEND_DAYS`, and the baseline
-weeks for the same hours.
+start minus `EXTEND_DAYS` to end plus `EXTEND_DAYS`. That is the whole
+query.
 
 - down hour: RRC is 0 or the row is missing, and at least one nearby
   cell (step 2) has an RRC row in that hour. If no nearby cell has a
@@ -74,8 +79,11 @@ step 1. Per nearby cell, compute:
 
 - down hours, by the rule of step 1
 - overloaded hours: PRB above `PRB_OVERLOAD`
-- uptake hours: RRC above `RRC_UPTAKE_FACTOR` times the baseline mean
-  of the same hour of the same weekday
+- uptake hours: RRC above `RRC_UPTAKE_FACTOR` times the local
+  reference, which is the mean RRC of the same hour of the day on the
+  day before and the day after the corrected window, taken from the
+  same query. If both reference hours are missing, the hour has no
+  uptake value and is not counted.
 
 Only hours inside the corrected window count for the ticket's row.
 
