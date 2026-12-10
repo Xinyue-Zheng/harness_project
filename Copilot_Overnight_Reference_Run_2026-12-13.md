@@ -2,11 +2,17 @@
 
 Applies in the workspace `outage_agentic_analysis`. One instruction
 for the whole remaining chain: fix the screening output, select the
-cases, and run the reference batch. It supersedes, where they differ,
+cases, and run the reference batch. It is self-contained except for two files that must be in the
+workspace: `Copilot_Reference_Full_Scan_2026-11-10.md` (grid, rings,
+area rules, point record, classes, and the constants `TILE_KM`,
+`SCAN_RADIUS_M`, `POINT_RETRIES`) and
+`Copilot_Ticket_Screening_2026-12-13.md` (the screening package, its
+cache layout and `EXTEND_DAYS`). It supersedes, where they differ,
 `Copilot_Screening_Down_Cells_Message_2026-12-13.md`,
-`Copilot_Case_Selection_2026-12-13.md` and
-`Copilot_Reference_Batch_Robust_2026-12-13.md`; their definitions
-apply where this file is silent. Do the parts in order. Stop at the
+`Copilot_Case_Selection_2026-12-13.md`,
+`Copilot_Reference_Batch_Robust_2026-12-13.md` and
+`Copilot_Reference_Edge_Extension_Message_2026-12-13.md`, which need
+not be read. Do the parts in order. Stop at the
 end of part 4 and report; the author starts part 5.
 
 ## Rules
@@ -144,6 +150,43 @@ case, how many cells came from the cache and how many were queried.
 
 4.4 Classes as defined in the full-scan instruction, written to
 `reference.json` and `grid_map.json`; `scorable` becomes yes.
+
+## Part 4.5: extension beyond ring 1 where coverage touches the edge
+
+After the classes of ring 1 are written for a case:
+
+1. Ring 1 is stored first. `ring_1.json`, `reference.json` and
+   `grid_map.json` are written and the status row says scorable
+   before this rule runs. Nothing of ring 1 is rewritten by the
+   extension.
+2. `EDGE_BAND_M = 1000`, a constant at the top of the module. A
+   covered location (class `covered_backup` or `covered_no_backup`)
+   whose distance from the site is at least the ring 1 boundary
+   minus `EDGE_BAND_M` touches the edge. Group touching locations by
+   the harness's 30 degree direction bins. No touching location: the
+   case is complete at ring 1.
+3. Per touching bin, not the whole ring: extend the window to the
+   ring 2 boundary, fetch the OSM tiles the enlarged window needs
+   through the same tile cache (the inner four are reused), build the
+   areas, read every ring 2 activity location inside a touching bin,
+   nearest the site first, with the same pool, cache and ledger.
+   Write `ring_2.json` with the bins read listed and
+   `ring_2_partial: true`; the status row gains `ring2_bins`,
+   `ring2_locations`, `ring2_read`, `ring2_errors`. KPI and classes
+   run for the new cells and locations only; `reference.json` gains
+   the ring 2 locations; ring 1 entries are unchanged.
+4. Repeat once from ring 2 to ring 3 under the same rule, per bin,
+   then stop.
+5. Scoring: a run's locations in an extended bin are scored;
+   locations in bins not extended are outside the reference and enter
+   no share. The reference line above the results table states the
+   bins extended.
+
+Tests for this part: a case with one covered location at 14.5 km in
+bin 3 and none elsewhere extends bin 3 only, reads no ring 2 location
+outside bin 3 and leaves `ring_1.json` byte-identical; a case with no
+covered location beyond 14 km writes no `ring_2.json`; the extension
+reuses the four inner tiles.
 
 ## Tests, synthetic, under tmp_path
 
