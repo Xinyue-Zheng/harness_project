@@ -29,14 +29,20 @@ right ring. It is complete on its own.
 `<screening out>/selection/cases.csv`, one row per case: ticket,
 class, environment, `down_cells` (semicolon-separated cell ids),
 `centres` ("lat,lon;lat,lon"), `corrected_start`, `corrected_end`.
-The case is these down cells, these centres and this window. The
-ticket's own cell list and the ticket's own window are not used.
+The ticket's own cell list and the ticket's own window are not used.
+
+One reference per centre. A ticket with one centre is one reference.
+A ticket with several centres is several references, one per
+centre, in folders `<results root>/<ticket>_c<k>/`, each with the
+down cells located at that centre, its own window and its own
+grid. They are independent cases for every step below; the status
+table has one row per reference.
 
 ## Constants, at the top of the module
 
 ```
 GRID_M = 100              # location spacing
-RING_1_KM = 15            # ring 1: within 15 km of the nearest centre
+RING_1_KM = 15            # ring 1: within 15 km of the centre
 RING_2_KM = 30            # ring 2: 15 to 30 km
 RING_3_KM = 50            # ring 3: 30 to 50 km
 TILE_KM = 25              # side of one Overpass request
@@ -64,12 +70,10 @@ python -m outage_harness_evolution.reference --cases <cases csv> --out <results 
 
 ## Per case, six steps, each skipped on re-run if its outputs exist
 
-1. Window and grid. Centre: the centroid of the centres. Half-size:
-   `RING_1_KM` plus the largest distance from the centroid to a
-   centre, so ring 1 of every centre is inside. One grid of `GRID_M`.
-   Ring of a location: by its distance to the nearest centre. Write
-   `window.json` (centres, centre, half-size, grid origin, rows,
-   columns) and `grid_map.json`.
+1. Window and grid. Centre: the centre of this reference. Half-size
+   `RING_1_KM`. One grid of `GRID_M`. Ring of a location: by its
+   distance to the centre. Write `window.json` (centre, half-size,
+   grid origin, rows, columns) and `grid_map.json`.
 2. OpenStreetMap. Tiles of `TILE_KM` covering the window. Each tile
    is keyed by its bounding box rounded to 0.01 degree and cached at
    `<results root>/osm_tiles/<key>.json`; a cached tile is not
@@ -88,13 +92,13 @@ python -m outage_harness_evolution.reference --cases <cases csv> --out <results 
    place polygon if present), land-use polygons of kind residential,
    industrial, commercial, retail, and corridors along motorway,
    trunk, primary and secondary roads (half-width 200, 150, 150,
-   100 m; kept only with at least 50 locations), minus water. Every
-   grid location inside an area is an activity location with its
-   ring. Write `areas.json` and `area_counts.md`. If
+   100 m; kept only with at least 50 locations). Water is not
+   subtracted. Every grid location inside an area is an activity
+   location with its ring. Write `areas.json` and `area_counts.md`. If
    `osm_incomplete` and a failed tile intersects ring 1, write the
    areas anyway and mark the case `not scorable` until a retry
    succeeds.
-4. Point reads, ring 1. Every ring 1 activity location, nearest its
+4. Point reads, ring 1. Every ring 1 activity location, nearest the
    centre first, one point call with `SCAN_RADIUS_M`, through a pool
    of `POINT_WORKERS` and the point cache. A location that fails
    `POINT_RETRIES` times goes to `<case>/point_failures.csv` (key,
@@ -123,9 +127,9 @@ python -m outage_harness_evolution.reference --cases <cases csv> --out <results 
 
 ## Extension beyond ring 1
 
-After step 6, per centre: a covered location (`covered_backup` or
+After step 6: a covered location (`covered_backup` or
 `covered_no_backup`) at a distance of at least `RING_1_KM` minus
-`EDGE_BAND_M` from that centre touches the edge. Group touching
+`EDGE_BAND_M` from the centre touches the edge. Group touching
 locations by 30 degree direction bins around the centre. For each
 touching bin: extend the window to `RING_2_KM`, fetch the extra
 tiles through the tile cache, build the areas, read every ring 2
@@ -151,7 +155,7 @@ ring 3, then stop. Ring 1 files are never rewritten.
   locations per case, the measured rate, and projected hours per
   case and for the batch. Then stop.
 - `<results root>/reference_status.csv`, rewritten after every
-  step: ticket, class, environment, position, osm_tiles_ok,
+  step: ticket, centre index, class, environment, position, osm_tiles_ok,
   osm_tiles_failed, osm_incomplete, areas, ring1_locations,
   ring1_read, ring1_errors, kpi_cells, kpi_from_cache, kpi_queried,
   kpi_failed, ring2_bins, scorable.
@@ -173,8 +177,9 @@ ring 3, then stop. Ring 1 files are never rewritten.
    the next round.
 7. A KPI cell in the cache makes no query; one not in the cache
    makes one and is written to the cache.
-8. A two-centre case: the window contains the 15 km disc of each
-   centre; a location's ring is by the nearest centre.
+8. A two-centre ticket produces two reference folders, each centred
+   on its own centre with its own grid, each holding only the down
+   cells at that centre.
 9. One covered location at 14.5 km in bin 3 extends bin 3 only and
    leaves `ring_1.json` byte-identical; no covered location beyond
    14 km writes no `ring_2.json`.
