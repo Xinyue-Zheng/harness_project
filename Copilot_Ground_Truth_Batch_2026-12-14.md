@@ -4,8 +4,9 @@ Applies in the workspace `outage_agentic_analysis`, module
 `outage_harness_evolution/reference.py` and helpers beside it. The
 module already scans one case: window, OpenStreetMap, activity
 areas, point reads by ring, KPI, classes. This instruction makes it
-run a batch of cases from a file, survive failures, and stop at the
-right ring. It is complete on its own.
+run a batch of cases from a file, survive failures, stop at the
+right ring, and write per reference a report with every location's
+classification and two maps. It is complete on its own.
 
 ## Rules
 
@@ -61,6 +62,11 @@ Thresholds for the classes (`COVERAGE_RSRP_DBM`, `SERVICE_RSRP_DBM`,
 `LOAD_LIMIT_PERCENT`, `SIGNAL_MARGIN_DB`) are imported from the
 harness's completion module, one definition.
 
+The one down definition, used for every cell: RRC is missing or 0 in
+every hour of the corrected duration, and RRC exists and is above 0
+at least once before and at least once after the corrected duration
+inside the queried window.
+
 ## Command
 
 ```
@@ -68,7 +74,7 @@ python -m outage_harness_evolution.reference --cases <cases csv> --out <results 
     --kpi-cache <kpi cache folder> [--count-only] [--retry-failed]
 ```
 
-## Per case, six steps, each skipped on re-run if its outputs exist
+## Per case, seven steps, each skipped on re-run if its outputs exist
 
 1. Window and grid. Centre: the centre of this reference. Half-size
    `RING_1_KM`. One grid of `GRID_M`. Ring of a location: by its
@@ -109,21 +115,70 @@ python -m outage_harness_evolution.reference --cases <cases csv> --out <results 
    location: key, areas, sample count, the cells heard with RSRP, or
    `no_sample`, or `error`).
 5. KPI. Every cell id named in any sample of ring 1 (and the down
-   cells). Window: corrected window plus `EXTEND_DAYS` each side,
-   the same window the screening used. Cache key (cell, window) in
-   the KPI cache folder: a key present is not queried; a new result
-   is written there. The eight-week history is not read. A cell
-   that fails goes to `<case>/kpi_failures.csv`; the step completes
-   with the cells it has and records the count.
-6. Classes. Per ring 1 location: `no_sample` when the sample count
-   is 0; `not_covered` when sampled and no down cell at or above
-   `COVERAGE_RSRP_DBM`; `covered_backup` when a down cell is at or
-   above the threshold and at least one other cell in the same
-   samples is an eligible backup by the harness's backup rule
-   (signal and load from the KPI); `covered_no_backup` otherwise.
-   Write `reference.json`. The case is `scorable` when
-   `ring_1.json`, `reference.json` and `grid_map.json` exist and
-   `osm_incomplete` does not intersect ring 1.
+   cells). RRC and PRB per hour. Window: corrected window plus
+   `EXTEND_DAYS` each side, the same window the screening used, so
+   the cache key is the same. Cache key (cell, window) in the KPI
+   cache folder: a key present is not queried; a new result is
+   written there. The eight-week history is not read; no hour
+   outside the queried window is read. A cell that fails goes to
+   `<case>/kpi_failures.csv`; the step completes with the cells it
+   has and records the count.
+6. Down set and classes.
+   - Down set: the case's down cells, plus every cell seen in ring 1
+     whose KPI meets the one down definition above. The added cells
+     are the discovered down cells. Write `down_cells.json` (given,
+     discovered).
+   - Backup at a location: a cell in the same samples that is not in
+     the down set and that the harness's backup rule accepts by
+     technology. Signal and load are not part of the backup test;
+     they are the issues below.
+   - Class per ring 1 location: `no_sample` when the sample count is
+     0; `not_covered` when sampled and no down cell at or above
+     `COVERAGE_RSRP_DBM`; `covered_backup` when a down cell is at or
+     above the threshold and at least one backup is heard;
+     `covered_no_backup` when a down cell is at or above the
+     threshold and no backup is heard. A location in either covered
+     class has down-cell coverage.
+   - Issue per covered location, from the per-point record the
+     evaluation already computes (`rsrp_issue` and `prb_issue` per
+     backup):
+     `hole` for `covered_no_backup`;
+     `rsrp` when every backup has `rsrp_issue` (its RSRP in the
+     sample is weaker than the strongest down cell by more than
+     `SIGNAL_MARGIN_DB`, or below `SERVICE_RSRP_DBM`);
+     `prb` when in at least one hour of the corrected duration every
+     backup with KPI rows for that hour has PRB above
+     `LOAD_LIMIT_PERCENT` (hours outside the corrected duration are
+     not used; a backup without rows for the hour is not counted);
+     `both` when `rsrp` and `prb` both hold; `none` otherwise.
+   - Write `reference.json`: per location key, ring, areas, class,
+     issue, the down cells heard with RSRP, the backups with RSRP,
+     `rsrp_issue`, and the count of corrected-duration hours with
+     `prb_issue`. The case is `scorable` when `ring_1.json`,
+     `reference.json` and `grid_map.json` exist and `osm_incomplete`
+     does not intersect ring 1.
+7. Report and maps, from `reference.json` only, no query.
+   - `reference_points.csv`: one row per location read in any ring:
+     key, lat, lon, ring, areas, class, issue, down cells heard,
+     backups heard.
+   - `reference_report.md`: (1) the case: ticket, centre, class,
+     environment, corrected duration, down cells given and
+     discovered; (2) counts over every location read: read,
+     `no_sample`, `error`, `not_covered`, with down-cell coverage
+     (both covered classes), and of those `hole`, `rsrp`, `prb`,
+     `both`, `none`; (3) per down cell, the number of locations it
+     covers at or above `COVERAGE_RSRP_DBM`; (4) the same counts as
+     (2) per activity area; (5) per backup: locations it backs,
+     locations where it has `rsrp_issue`, the corrected-duration
+     hours with `prb_issue` and its highest PRB in them; (6) what is
+     missing: OSM failures, point failures, KPI failures, extension
+     bins read.
+   - `map_rsrp_issue.png` and `map_prb_issue.png`, by the map
+     function the evaluation already has: every location read, on
+     the grid with the areas outlined and the centre marked;
+     covered locations coloured by the issue fraction as the
+     function does (green 0 to red 1), `hole` locations black,
+     `not_covered` light grey. One map per issue. No new drawer.
 
 ## Extension beyond ring 1
 
@@ -136,7 +191,9 @@ tiles through the tile cache, build the areas, read every ring 2
 activity location inside that bin, run steps 5 and 6 for the new
 cells and locations, and append them to `reference.json`. Write
 `ring_2.json` with the bins read listed. Repeat once from ring 2 to
-ring 3, then stop. Ring 1 files are never rewritten.
+ring 3, then stop. Ring 1 files are never rewritten. After every
+extension, step 7 rewrites the report, the points file and the two
+maps over every ring read.
 
 ## The batch
 
@@ -158,7 +215,8 @@ ring 3, then stop. Ring 1 files are never rewritten.
   step: ticket, centre index, class, environment, position, osm_tiles_ok,
   osm_tiles_failed, osm_incomplete, areas, ring1_locations,
   ring1_read, ring1_errors, kpi_cells, kpi_from_cache, kpi_queried,
-  kpi_failed, ring2_bins, scorable.
+  kpi_failed, down_discovered, covered, hole, rsrp, prb, both,
+  ring2_bins, scorable.
 
 ## Tests, synthetic, under tmp_path
 
@@ -185,12 +243,29 @@ ring 3, then stop. Ring 1 files are never rewritten.
    14 km writes no `ring_2.json`.
 10. A second run with the same `--out` makes no Overpass, point or
     KPI call.
+11. A cell seen in ring 1 whose fake KPI has RRC 0 in every hour of
+    the corrected duration and RRC above 0 before and after it is a
+    discovered down cell; a cell with RRC 0 in only part of the
+    duration, and a cell with RRC 0 throughout the whole queried
+    window, are not.
+12. A covered location with two backups: one with `rsrp_issue` gives
+    issue `none`; both give `rsrp`; one backup with PRB above
+    `LOAD_LIMIT_PERCENT` in one corrected-duration hour while the
+    other has no rows for that hour gives `prb`; PRB above the limit
+    only outside the corrected duration gives `none`; no backup
+    gives `hole`.
+13. After one case, `reference_report.md`, `reference_points.csv`,
+    `map_rsrp_issue.png` and `map_prb_issue.png` exist; the
+    with-coverage count in the report equals the number of rows in
+    the points file in a covered class; after an extension the
+    points file holds the ring 2 rows.
 
 ## Report back, then stop
 
 Files changed as file and line; the endpoint list; the test results;
-and `plan.md` from `--count-only` on the first round of the batch
-order. The author then runs the command without `--count-only`, and
+`plan.md` from `--count-only` on the first round of the batch order;
+and the name of the existing map function and per-point record
+function that step 7 and step 6 call. The author then runs the command without `--count-only`, and
 in the morning reads `reference_status.csv` and runs it again with
 `--retry-failed`.
 
